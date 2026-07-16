@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dust Cleaner · SOL</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+:root{--bg:#0b0b12;--s1:#111119;--s2:#16161f;--border:#1f1f2e;--accent:#7c3aed;--asoft:rgba(124,58,237,.12);--green:#10b981;--gsoft:rgba(16,185,129,.12);--red:#ef4444;--rsoft:rgba(239,68,68,.1);--amber:#f59e0b;--text:#e2e8f0;--sub:#94a3b8;--muted:#4b5563;--mono:'JetBrains Mono',monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;min-height:100vh;padding:20px 16px}
+.hdr{max-width:920px;margin:0 auto 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.logo{font-size:17px;font-weight:700;letter-spacing:-.5px}.logo span{color:var(--accent)}
+.wallet-area{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.wallet-btn{background:var(--accent);color:#fff;border:none;border-radius:8px;padding:8px 16px;font-size:13px;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif;transition:opacity .15s}
+.wallet-btn:hover{opacity:.85}.wallet-btn.on{background:var(--green)}
+.wallet-addr{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.main{max-width:920px;margin:0 auto}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+.stat{background:var(--s1);border:1px solid var(--border);border-radius:10px;padding:12px 14px}
+.stat-l{font-size:11px;color:var(--sub);text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px}
+.stat-v{font-family:var(--mono);font-size:17px;font-weight:500}
+.stat-v.g{color:var(--green)}.stat-v.a{color:var(--amber)}
+.toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.toolbar-l{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.btn{border:none;border-radius:7px;padding:7px 13px;font-size:12px;font-weight:500;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.btn-ghost{background:transparent;border:1px solid var(--border);color:var(--sub)}.btn-ghost:hover{border-color:var(--accent);color:var(--accent)}
+.btn-sell{background:var(--green);color:#fff;font-weight:600;padding:8px 18px;font-size:13px}.btn-sell:hover{opacity:.88}.btn-sell:disabled{opacity:.35;cursor:not-allowed}
+.btn-batch{background:var(--accent);color:#fff;font-weight:600;padding:8px 18px;font-size:13px}.btn-batch:hover{opacity:.88}.btn-batch:disabled{opacity:.35;cursor:not-allowed}
+.slip-row{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--sub)}
+.slip-row input{width:52px;background:var(--s1);border:1px solid var(--border);border-radius:5px;color:var(--text);font-family:var(--mono);font-size:12px;padding:4px 7px;text-align:center}
+.filter-bar{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.filter-btn{background:var(--s1);border:1px solid var(--border);border-radius:6px;padding:4px 10px;font-size:11px;color:var(--sub);cursor:pointer;transition:all .12s}
+.filter-btn.active{background:var(--asoft);border-color:var(--accent);color:var(--accent)}
+.prog{height:2px;background:var(--border);border-radius:2px;margin-bottom:12px;overflow:hidden;display:none}
+.prog-fill{height:100%;background:var(--accent);border-radius:2px;transition:width .3s}
+.tbl{background:var(--s1);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.tbl-head{display:grid;grid-template-columns:32px 220px 1fr 110px 120px 100px;padding:9px 14px;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid var(--border);background:var(--s2)}
+.trow{display:grid;grid-template-columns:32px 220px 1fr 110px 120px 100px;padding:10px 14px;align-items:center;border-bottom:1px solid var(--border);transition:background .1s;cursor:pointer}
+.trow:last-child{border-bottom:none}
+.trow:hover{background:rgba(124,58,237,.04)}.trow.sel{background:var(--asoft)}
+.chk{width:15px;height:15px;accent-color:var(--accent);cursor:pointer}
+.tok-info{display:flex;align-items:center;gap:9px}
+.tok-icon{width:34px;height:34px;border-radius:50%;background:var(--s2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--accent);overflow:hidden;flex-shrink:0}
+.tok-icon img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.tok-name{font-size:13px;font-weight:600;line-height:1.2;display:flex;align-items:center;gap:5px}
+.tok-ca{font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:2px;cursor:pointer;display:flex;align-items:center;gap:4px}
+.tok-ca:hover{color:var(--accent)}
+.tok-bal{font-family:var(--mono);font-size:12px;color:var(--sub)}
+.tok-val{font-family:var(--mono);font-size:12px}
+.tok-val.has{color:var(--green)}.tok-val.none{color:var(--muted)}.tok-val.load{color:var(--muted);font-style:italic;font-size:11px}
+.sell-amt{display:flex;align-items:center;gap:4px}
+.sell-amt input{width:68px;background:var(--s2);border:1px solid var(--border);border-radius:5px;color:var(--text);font-family:var(--mono);font-size:11px;padding:3px 6px;text-align:right}
+.sell-amt input:focus{outline:none;border-color:var(--accent)}
+.sell-amt span{font-size:11px;color:var(--muted)}
+.badge{font-size:10px;font-weight:600;padding:3px 7px;border-radius:4px;font-family:var(--mono)}
+.b-idle{background:var(--s2);color:var(--muted)}
+.b-sell{background:rgba(245,158,11,.1);color:var(--amber)}
+.b-ok{background:var(--gsoft);color:var(--green)}
+.b-err{background:var(--rsoft);color:var(--red)}
+.b-skip{background:var(--s2);color:var(--muted)}
+.dot-green{width:7px;height:7px;border-radius:50%;background:var(--green);display:inline-block;flex-shrink:0}
+.dot-amber{width:7px;height:7px;border-radius:50%;background:var(--amber);display:inline-block;flex-shrink:0}
+.dot-gray{width:7px;height:7px;border-radius:50%;background:var(--muted);display:inline-block;flex-shrink:0}
+.empty{text-align:center;padding:48px 24px;color:var(--muted)}
+.empty-ico{font-size:32px;margin-bottom:10px}.empty-t{font-size:14px;font-weight:500;color:var(--sub);margin-bottom:5px}.empty-s{font-size:12px;line-height:1.5}
+.log{background:var(--s2);border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-top:14px;max-height:160px;overflow-y:auto;display:none}
+.log-e{font-family:var(--mono);font-size:11px;color:var(--muted);line-height:1.8}
+.log-e.ok{color:var(--green)}.log-e.er{color:var(--red)}.log-e.info{color:#818cf8}
+@media(max-width:680px){
+  .tbl-head,.trow{grid-template-columns:30px 160px 1fr 90px}
+  .tbl-head>*:nth-child(n+5),.trow>*:nth-child(n+5){display:none}
+  .stats{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+<header class="hdr">
+  <div class="logo">dust<span>cleaner</span>.sol</div>
+  <div class="wallet-area">
+    <button class="wallet-btn" id="walletBtn" onclick="connectWallet()">Connect Phantom</button>
+    <div class="wallet-addr" id="walletAddr"></div>
+  </div>
+</header>
+
+<div class="main">
+  <div class="stats">
+    <div class="stat"><div class="stat-l">Tokens found</div><div class="stat-v" id="sTotal">—</div></div>
+    <div class="stat"><div class="stat-l">Selected</div><div class="stat-v a" id="sSel">0</div></div>
+    <div class="stat"><div class="stat-l">Est. SOL return</div><div class="stat-v g" id="sSOL">—</div></div>
+    <div class="stat"><div class="stat-l">Rent recovery</div><div class="stat-v g" id="sRent">—</div></div>
+  </div>
+
+  <div class="toolbar">
+    <div class="toolbar-l">
+      <button class="btn btn-ghost" onclick="selectAll()">Select All</button>
+      <button class="btn btn-ghost" onclick="selectNone()">Clear</button>
+      <button class="btn btn-ghost" onclick="loadTokens()">↻ Refresh</button>
+      <div class="slip-row">Slippage <input type="number" id="slip" value="1" min="0.1" max="50" step="0.1">%</div>
+    </div>
+    <div style="display:flex;gap:6px">
+      <button class="btn btn-sell" id="sellBtn" onclick="doSell(false)" disabled>Sell Selected</button>
+      <button class="btn btn-batch" id="batchBtn" onclick="doSell(true)" disabled>⚡ Batch Sign</button>
+    </div>
+  </div>
+
+  <div class="filter-bar">
+    <button class="filter-btn active" id="fAll" onclick="setFilter('all')">All</button>
+    <button class="filter-btn" id="fRoute" onclick="setFilter('route')">✅ Has route</button>
+    <button class="filter-btn" id="fDead" onclick="setFilter('dead')">❌ No route</button>
+    <button class="filter-btn" id="fDust" onclick="setFilter('dust')">🪣 Dust &lt;0.001 SOL</button>
+  </div>
+
+  <div class="prog" id="prog"><div class="prog-fill" id="progFill"></div></div>
+
+  <div class="tbl">
+    <div class="tbl-head">
+      <div><input type="checkbox" class="chk" id="masterChk" onchange="toggleAll(this)"></div>
+      <div>Token</div>
+      <div>Balance</div>
+      <div>Est. SOL</div>
+      <div>Sell %</div>
+      <div>Status</div>
+    </div>
+    <div id="tokenList">
+      <div class="empty"><div class="empty-ico">👻</div><div class="empty-t">No wallet connected</div><div class="empty-s">Connect Phantom to scan dust tokens</div></div>
+    </div>
+  </div>
+  <div class="log" id="logBox"></div>
+</div>
+
+<script src="https://unpkg.com/@solana/web3.js@1.87.6/lib/index.iife.min.js"></script>
+<script>
+const HELIUS_KEY = 'c699d1ed-2d80-4625-b9b5-31b5dfce65fc';
+const HELIUS_RPC = 'https://mainnet.helius-rpc.com/?api-key=' + HELIUS_KEY;
+const SOL_MINT   = 'So11111111111111111111111111111111111111112';
+const TOKEN_PID  = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
+// Serverless proxy — no CORS issues
+const JUP_PROXY  = '/.netlify/functions/jup?url=';
+
+let walletPubkey = null, tokens = [], selected = new Set(), selling = false, currentFilter = 'all', jupMap = {};
+
+// ── Jupiter via serverless proxy ─────────────────────────────────────────────
+async function jupGet(url) {
+  const r = await fetch(JUP_PROXY + encodeURIComponent(url));
+  return r;
+}
+async function jupPost(url, body) {
+  const r = await fetch(JUP_PROXY + encodeURIComponent(url), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  return r;
+}
+
+// ── Wallet ────────────────────────────────────────────────────────────────────
+function getProvider() { return window.phantom?.solana || window.solana || window.solflare || null; }
+
+async function connectWallet() {
+  let prov = null;
+  for (let i = 0; i < 30; i++) { prov = getProvider(); if (prov) break; await sleep(100); }
+  if (!prov) { alert('Phantom not found. Install from phantom.app then refresh.'); return; }
+  try {
+    const r = await prov.connect();
+    walletPubkey = r.publicKey.toString();
+    window._prov = prov;
+    window._conn = new solanaWeb3.Connection(HELIUS_RPC, 'confirmed');
+    document.getElementById('walletBtn').textContent = 'Connected';
+    document.getElementById('walletBtn').className = 'wallet-btn on';
+    document.getElementById('walletAddr').textContent = walletPubkey.slice(0,4) + '...' + walletPubkey.slice(-4);
+    log('Connected: ' + walletPubkey, 'info');
+    loadJupTokenList();
+    loadTokens();
+    testProxy();
+  } catch(e) { if (e.code !== 4001) log('Error: ' + e.message, 'er'); }
+}
+
+async function loadJupTokenList() {
+  try {
+    const r = await jupGet('https://token.jup.ag/all');
+    if (r.ok) {
+      const list = await r.json();
+      list.forEach(t => { jupMap[t.address] = { symbol: t.symbol, name: t.name, logo: t.logoURI }; });
+      // Re-render to show updated symbols/logos
+      if (tokens.length) renderTokens();
+    }
+  } catch(e) {}
+}
+
+// ── Load tokens ──────────────────────────────────────────────────────────────
+async function loadTokens() {
+  if (!walletPubkey) return;
+  document.getElementById('tokenList').innerHTML = '<div class="empty"><div class="empty-ico">⏳</div><div class="empty-t">Scanning wallet...</div></div>';
+  tokens = []; selected.clear(); updateStats();
+  try {
+    const pub = new solanaWeb3.PublicKey(walletPubkey);
+    const pid = new solanaWeb3.PublicKey(TOKEN_PID);
+    const res = await window._conn.getParsedTokenAccountsByOwner(pub, { programId: pid });
+    const nonZero = res.value.filter(a => parseFloat(a.account.data.parsed.info.tokenAmount.uiAmount) > 0);
+    if (!nonZero.length) {
+      document.getElementById('tokenList').innerHTML = '<div class="empty"><div class="empty-ico">✨</div><div class="empty-t">Wallet is clean — no dust tokens!</div></div>';
+      document.getElementById('sTotal').textContent = '0';
+      return;
+    }
+    tokens = nonZero.map(a => {
+      const info = a.account.data.parsed.info;
+      const j = jupMap[info.mint] || {};
+      return { mint: info.mint, balance: parseFloat(info.tokenAmount.uiAmount), rawBalance: info.tokenAmount.amount, decimals: info.tokenAmount.decimals, symbol: j.symbol || info.mint.slice(0,5).toUpperCase(), name: j.name || info.mint.slice(0,8)+'...', logo: j.logo || null, solValue: null, hasRoute: null, status: 'idle', sellPct: 100 };
+    });
+    document.getElementById('sTotal').textContent = tokens.length;
+    document.getElementById('sRent').textContent = (tokens.length * 0.002).toFixed(3) + ' SOL';
+    renderTokens();
+    fetchAllQuotes();
+  } catch(e) {
+    log('Load error: ' + e.message, 'er');
+    document.getElementById('logBox').style.display = 'block';
+  }
+}
+
+async function fetchAllQuotes() {
+  const slip = parseFloat(document.getElementById('slip').value) * 100;
+  const batchSize = 5;
+  for (let i = 0; i < tokens.length; i += batchSize) {
+    const batch = tokens.slice(i, i + batchSize).map((t, k) =>
+      jupGet('https://api.jup.ag/swap/v1/quote?inputMint=' + t.mint + '&outputMint=' + SOL_MINT + '&amount=' + t.rawBalance + '&slippageBps=' + slip)
+        .then(async r => {
+          const d = await r.json();
+          const idx = i + k;
+          const hasRoute = r.ok && d?.outAmount && parseInt(d.outAmount) > 0 && !d?.errorCode;
+          if (hasRoute) {
+            tokens[idx].solValue = parseInt(d.outAmount) / 1e9;
+            tokens[idx].hasRoute = true;
+          } else {
+            tokens[idx].solValue = 0;
+            tokens[idx].hasRoute = d?.errorCode === 'NO_ROUTES_FOUND' ? false : null; // null = uncertain
+          }
+          renderRow(idx);
+          updateStats();
+        }).catch(() => {
+          const idx = i + k;
+          tokens[idx].solValue = 0;
+          tokens[idx].hasRoute = false;
+          renderRow(idx);
+        })
+    );
+    await Promise.all(batch);
+  }
+}
+
+// ── Render ────────────────────────────────────────────────────────────────────
+function visibleIndices() {
+  return tokens.map((_,i) => i).filter(i => {
+    const t = tokens[i];
+    if (currentFilter === 'route') return t.hasRoute === true;
+    if (currentFilter === 'dead')  return t.hasRoute === false;
+    if (currentFilter === 'dust')  return (t.solValue || 0) < 0.001;
+    return true;
+  });
+}
+
+function renderTokens() {
+  const vis = visibleIndices();
+  if (!vis.length) {
+    document.getElementById('tokenList').innerHTML = '<div class="empty"><div class="empty-ico">🔍</div><div class="empty-t">No tokens match this filter</div></div>';
+    return;
+  }
+  document.getElementById('tokenList').innerHTML = vis.map(i => rowHTML(tokens[i], i)).join('');
+}
+
+function renderRow(i) {
+  const el = document.getElementById('row-' + i);
+  const vis = visibleIndices();
+  if (el && vis.includes(i)) el.outerHTML = rowHTML(tokens[i], i);
+}
+
+function rowHTML(t, i) {
+  const sel = selected.has(i);
+  const iconInner = t.logo ? `<img src="${t.logo}" onerror="this.style.display='none'" alt="">` : `<span>${(t.symbol||'??').slice(0,2)}</span>`;
+
+  // Route dot
+  let dot = '';
+  if (t.hasRoute === true)  dot = '<span class="dot-green" title="Tradeable via Jupiter"></span>';
+  if (t.hasRoute === null)  dot = '<span class="dot-amber" title="Checking route..."></span>';
+  if (t.hasRoute === false) dot = '<span class="dot-gray"  title="No Jupiter route"></span>';
+
+  // SOL value
+  let valEl = '<span class="tok-val load">checking...</span>';
+  if (t.solValue !== null) valEl = t.solValue > 0 ? `<span class="tok-val has">${t.solValue.toFixed(6)}</span>` : `<span class="tok-val none">~0 SOL</span>`;
+
+  // Sell %
+  const pct = t.sellPct ?? 100;
+  const sellEl = `<div class="sell-amt"><input type="number" value="${pct}" min="1" max="100" step="1" onclick="event.stopPropagation()" onchange="setSellPct(${i},this.value)"><span>%</span></div>`;
+
+  // Badge
+  const bm = { idle:['b-idle','—'], selling:['b-sell','Selling…'], done:['b-ok','Done ✓'], error:['b-err','Failed'], skipped:['b-skip','No route'] };
+  const [bc, bl] = bm[t.status] || ['b-idle','—'];
+
+  const ca = t.mint.slice(0,6)+'...'+t.mint.slice(-4);
+
+  return `<div class="trow${sel?' sel':''}" id="row-${i}" onclick="toggleRow(${i})">
+    <div><input type="checkbox" class="chk" ${sel?'checked':''} onclick="event.stopPropagation();toggleRow(${i})"></div>
+    <div class="tok-info">
+      <div class="tok-icon">${iconInner}</div>
+      <div>
+        <div class="tok-name">${dot}${t.symbol}</div>
+        <div class="tok-ca" onclick="event.stopPropagation();copyCA('${t.mint}',this)">${ca} <span>📋</span></div>
+      </div>
+    </div>
+    <div class="tok-bal">${fmtNum(t.balance)}</div>
+    <div>${valEl}</div>
+    <div>${sellEl}</div>
+    <div><span class="badge ${bc}">${bl}</span></div>
+  </div>`;
+}
+
+// ── Selection ─────────────────────────────────────────────────────────────────
+function setFilter(f) {
+  currentFilter = f;
+  ['All','Route','Dead','Dust'].forEach(x => document.getElementById('f'+x).classList.remove('active'));
+  document.getElementById('f'+f.charAt(0).toUpperCase()+f.slice(1)).classList.add('active');
+  renderTokens();
+}
+function toggleRow(i) { if(selling)return; selected.has(i)?selected.delete(i):selected.add(i); renderRow(i); updateStats(); }
+function selectAll() { visibleIndices().forEach(i=>selected.add(i)); renderTokens(); updateStats(); document.getElementById('masterChk').checked=true; }
+function selectNone() { selected.clear(); renderTokens(); updateStats(); document.getElementById('masterChk').checked=false; }
+function toggleAll(cb) { cb.checked?selectAll():selectNone(); }
+function setSellPct(i,v) { tokens[i].sellPct=Math.min(100,Math.max(1,parseInt(v)||100)); updateStats(); }
+function updateStats() {
+  document.getElementById('sSel').textContent = selected.size;
+  const sol = Array.from(selected).reduce((s,i)=>s+((tokens[i]?.solValue||0)*((tokens[i]?.sellPct||100)/100)),0);
+  document.getElementById('sSOL').textContent = sol>0 ? sol.toFixed(6)+' SOL' : '—';
+  const en = selected.size>0 && !selling;
+  document.getElementById('sellBtn').disabled = !en;
+  document.getElementById('batchBtn').disabled = !en;
+}
+function copyCA(mint, el) {
+  navigator.clipboard.writeText(mint).catch(()=>{const ta=document.createElement('textarea');ta.value=mint;document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);});
+  const orig=el.innerHTML; el.innerHTML=el.innerHTML.replace('📋','✓'); el.style.color='var(--green)';
+  setTimeout(()=>{el.innerHTML=orig;el.style.color='';},1500);
+}
+
+// ── Sell ──────────────────────────────────────────────────────────────────────
+async function buildTx(i) {
+  const t = tokens[i];
+  // Fresh balance
+  try {
+    const fresh = await window._conn.getParsedTokenAccountsByOwner(new solanaWeb3.PublicKey(walletPubkey), { programId: new solanaWeb3.PublicKey(TOKEN_PID) });
+    const m = fresh.value.find(a => a.account.data.parsed.info.mint === t.mint);
+    if (m) t.rawBalance = m.account.data.parsed.info.tokenAmount.amount;
+  } catch(e) {}
+
+  const pct = (tokens[i].sellPct||100)/100;
+  const amt = Math.floor(parseInt(t.rawBalance)*pct).toString();
+
+  const qUrl = 'https://api.jup.ag/swap/v1/quote?inputMint='+t.mint+'&outputMint='+SOL_MINT+'&amount='+amt+'&slippageBps='+Math.round(parseFloat(document.getElementById('slip').value)*100)+'&onlyDirectRoutes=false';
+  const qr = await jupGet(qUrl);
+  const qd = await qr.json();
+  // Debug log so we can see exactly what Jupiter returns
+  log('DEBUG ' + t.symbol + ' → status:' + qr.status + ' outAmount:' + qd?.outAmount + ' err:' + (qd?.errorCode||qd?.error||'none'), 'info');
+  if (qd?.errorCode === 'NO_ROUTES_FOUND' || qd?.errorCode === 'TOKEN_NOT_TRADABLE') throw new Error('NO_ROUTE:' + qd.errorCode);
+  if (!qr.ok && qr.status !== 400) throw new Error('API error ' + qr.status + ': ' + JSON.stringify(qd).slice(0,80));
+  if (!qd?.outAmount || parseInt(qd.outAmount) === 0) throw new Error('NO_ROUTE:Zero output amount');
+
+  const sr = await jupPost('https://api.jup.ag/swap/v1/swap', { quoteResponse:qd, userPublicKey:walletPubkey, wrapAndUnwrapSol:true, dynamicComputeUnitLimit:true, prioritizationFeeLamports:1000, asLegacyTransaction:false, skipUserAccountsRpcCalls:true });
+  const sd = await sr.json();
+  if (!sd?.swapTransaction) throw new Error('No TX: '+(sd?.error||JSON.stringify(sd)).slice(0,80));
+  const buf = Uint8Array.from(atob(sd.swapTransaction),c=>c.charCodeAt(0));
+  return solanaWeb3.VersionedTransaction.deserialize(buf);
+}
+
+async function sendAndConfirm(tx, label) {
+  const raw = tx.serialize();
+  let sig;
+  try { sig = await window._conn.sendRawTransaction(raw,{skipPreflight:false,maxRetries:3}); }
+  catch(e) { sig = await window._conn.sendRawTransaction(raw,{skipPreflight:true,maxRetries:5}); }
+  log('Confirming '+label+' ('+sig.slice(0,8)+'...)','info');
+  const bh = await window._conn.getLatestBlockhash('confirmed');
+  const {value} = await window._conn.confirmTransaction({signature:sig,...bh},'confirmed');
+  if (value?.err) throw new Error('On-chain fail: '+JSON.stringify(value.err));
+  return sig;
+}
+
+async function doSell(batchMode) {
+  if (!walletPubkey||!selected.size||selling) return;
+  selling=true;
+  document.getElementById('sellBtn').disabled=true;
+  document.getElementById('batchBtn').disabled=true;
+  document.getElementById('prog').style.display='block';
+  document.getElementById('logBox').style.display='block';
+  const indices=Array.from(selected);
+  const prov=window._prov;
+
+  if (batchMode) {
+    log('⚡ Building '+indices.length+' transactions...','info');
+    const built=[];
+    for (let k=0;k<indices.length;k++) {
+      const i=indices[k]; tokens[i].status='selling'; renderRow(i); setProgress(k,indices.length*2);
+      try { const tx=await buildTx(i); built.push({i,tx}); log('Built: '+tokens[i].symbol,'info'); }
+      catch(e) { handleErr(i,e); }
+    }
+    if (!built.length) { done(); return; }
+    log('─── '+built.length+' TXs ready — APPROVE ALL IN PHANTOM ───','info');
+    let signed;
+    try { signed=await prov.signAllTransactions(built.map(b=>b.tx)); }
+    catch(e) { log('Cancelled','er'); built.forEach(b=>{tokens[b.i].status='error';renderRow(b.i);}); done(); return; }
+    let ok=0;
+    for (let k=0;k<signed.length;k++) {
+      const {i}=built[k]; setProgress(indices.length+k,indices.length*2);
+      try { await sendAndConfirm(signed[k],tokens[i].symbol); tokens[i].status='done'; ok++; log('✓ '+tokens[i].symbol+' sold!','ok'); }
+      catch(e) { tokens[i].status='error'; log('✗ '+tokens[i].symbol+': '+e.message.slice(0,80),'er'); }
+      renderRow(i); await sleep(400);
+    }
+    log('─── Done: '+ok+'/'+built.length+' sold ───','info');
+  } else {
+    let ok=0;
+    for (let k=0;k<indices.length;k++) {
+      const i=indices[k]; tokens[i].status='selling'; renderRow(i); setProgress(k,indices.length);
+      try {
+        const tx=await buildTx(i);
+        log('Approve '+tokens[i].symbol+' in Phantom...','info');
+        const signed=await prov.signTransaction(tx);
+        const sig=await sendAndConfirm(signed,tokens[i].symbol);
+        tokens[i].status='done'; ok++; log('✓ '+tokens[i].symbol+' — '+sig.slice(0,8)+'...','ok');
+      } catch(e) { handleErr(i,e); }
+      renderRow(i); await sleep(600);
+    }
+    log('─── Complete: '+ok+'/'+indices.length+' sold ───','info');
+  }
+  done();
+}
+
+function handleErr(i,e) {
+  const t=tokens[i];
+  if (e.message.startsWith('NO_ROUTE')) {
+    tokens[i].status='skipped';
+    log('⚠ '+t.symbol+': Not on Jupiter — check pump.fun or Raydium manually','er');
+    log('  CA: '+t.mint,'info');
+  } else {
+    tokens[i].status='error';
+    log('✗ '+t.symbol+': '+e.message.slice(0,100),'er');
+  }
+}
+
+function done() { selling=false; document.getElementById('prog').style.display='none'; updateStats(); }
+function setProgress(n,t) { document.getElementById('progFill').style.width=((n/t)*100)+'%'; }
+function log(msg,type='') { const b=document.getElementById('logBox'); b.style.display='block'; const e=document.createElement('div'); e.className='log-e '+type; e.textContent='> '+msg; b.appendChild(e); b.scrollTop=b.scrollHeight; }
+function fmtNum(n) { if(n>=1e9)return(n/1e9).toFixed(2)+'B'; if(n>=1e6)return(n/1e6).toFixed(2)+'M'; if(n>=1e3)return(n/1e3).toFixed(2)+'K'; return n%1===0?n.toString():n.toFixed(n<0.01?8:4); }
+function sleep(ms) { return new Promise(r=>setTimeout(r,ms)); }
+async function testProxy() {
+  try {
+    const r = await jupGet('https://api.jup.ag/swap/v1/quote?inputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&outputMint=So11111111111111111111111111111111111111112&amount=1000000&slippageBps=50');
+    const d = await r.json();
+    if (d?.outAmount) log('✅ Jupiter proxy working','ok');
+    else log('⚠ Proxy reached — response: ' + JSON.stringify(d).slice(0,120),'er');
+  } catch(e) { log('❌ Proxy failed: ' + e.message,'er'); }
+  document.getElementById('logBox').style.display='block';
+}
+
+window.addEventListener('load',async()=>{
+  await sleep(600);
+  const prov=getProvider();
+  if (prov) {
+    try {
+      const r=await prov.connect({onlyIfTrusted:true});
+      walletPubkey=r.publicKey.toString();
+      window._prov=prov;
+      window._conn=new solanaWeb3.Connection(HELIUS_RPC,'confirmed');
+      document.getElementById('walletBtn').textContent='Connected';
+      document.getElementById('walletBtn').className='wallet-btn on';
+      document.getElementById('walletAddr').textContent=walletPubkey.slice(0,4)+'...'+walletPubkey.slice(-4);
+      loadJupTokenList(); loadTokens();
+    } catch(e) {}
+  }
+});
+</script>
+</body>
+</html>
